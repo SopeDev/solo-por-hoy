@@ -12,7 +12,7 @@ Before implementing a substantial new feature:
 - After implementation, run the project's verification checks.
 - Update PROJECT_DECISIONS.md only for durable decisions.
 - Update PROJECT_PROGRESS.md with completed work and the next planned slice.
-- Do not stage, commit, or push Git changes. The user always handles Git staging, commits, and pushes.
+- Commit and push every change, open a pull request, and merge it to main once checks pass. The user doesn't want to manage commits or merges.
 - Treat project as a mobile-first, installable PWA. Design and implement the smallest viewport first, then enhance layouts for larger screens.
 
 ## Tool usage
