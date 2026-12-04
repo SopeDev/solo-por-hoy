@@ -1,6 +1,6 @@
 # Project Progress
 
-Last updated: 2026-10-14
+Last updated: 2026-12-04
 
 ## Completed
 
@@ -36,6 +36,7 @@ Last updated: 2026-10-14
 - "Ayer" shows only the others, one row each: name and status on the left, one-tap button on the right (👏 Felicitar, 💪 Ánimo, 💛 ¿Cómo vas?); a corrected day shows an asterisk.
 - History screen (`/historial`): month calendar and week list for yourself or any participant, linked from the week card.
 - iPhone guidance: Share › “Agregar a inicio” install steps, an iOS 16.4+ note, and iOS settings path for blocked notifications.
+- Stats with context: home shows "X de Y días limpios" and this week's and month's clean days, linking to a new "Tendencia" view in the history (week/month/all-time comparison and a clean-share chart by week or month); the month calendar shows its clean share.
 
 ## Next
 

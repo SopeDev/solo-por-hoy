@@ -1,4 +1,4 @@
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { createGroup, joinGroup } from "@/app/actions/groups";
 import { AppShell, cardClass, inputClass } from "@/components/app-shell";
@@ -10,11 +10,12 @@ import { SignalButton, SosButton } from "@/components/support-buttons";
 import { db } from "@/db/client";
 import { requireUserId } from "@/lib/auth-user";
 import { Sunrise } from "@/components/sunrise";
-import { cleanRate, cleanStreak, type DayStatus, groupStreak, joinNames, longestStreak, statusOf, totalCleanDays } from "@/lib/check-ins";
+import { calendarStatus, cleanStreak, type DayStatus, groupStreak, joinNames, longestStreak, statusOf } from "@/lib/check-ins";
 import { cn } from "@/lib/cn";
 import { addDays, checkInDay, daysEndingOn, formatDay, type DayKey } from "@/lib/days";
 import { getAppTimeZone, getVapidPublicKey } from "@/lib/env";
 import { getMembership, isNightlyPromptSent, isYesterdayOpen, loadGroupHome } from "@/lib/queries";
+import { rateOf, summary } from "@/lib/stats";
 
 const HISTORY_DAYS = 7;
 
@@ -143,8 +144,11 @@ export default async function HomePage() {
 
   const streak = cleanStreak(myAnswers, today);
   const best = longestStreak(myAnswers);
-  const rate = cleanRate(myAnswers, today);
-  const total = totalCleanDays(myAnswers);
+  // Counted like the history: from the first answer (or the day the person started, if earlier), today once answered.
+  const firstAnswer = [...myAnswers.keys()].sort()[0];
+  const firstDay = firstAnswer && firstAnswer < self.joinedDay ? firstAnswer : self.joinedDay;
+  const stats = summary(firstDay, today, (day) => calendarStatus(day, { answers: myAnswers, startDay: self.joinedDay, isMe: true }, today));
+  const rate = rateOf(stats.allTime);
   const missedYesterday = yesterdayOpen && self.joinedDay <= yesterday && !myAnswers.has(yesterday);
 
   return (
@@ -166,18 +170,34 @@ export default async function HomePage() {
         <div className="mt-5 border-t border-border pt-4">
           <Sunrise streak={streak} />
           {rate !== null ? (
-            <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
-              {[
-                { label: "limpios en total", value: total },
-                { label: "mejor racha", value: best },
-                { label: "de días limpios", value: `${Math.round(rate * 100)}%` },
-              ].map((stat) => (
-                <div className="flex flex-col-reverse rounded-2xl bg-white/5 px-2 py-3" key={stat.label}>
-                  <dt className="mt-0.5 text-xs leading-tight text-muted-foreground">{stat.label}</dt>
-                  <dd className="font-display text-2xl">{stat.value}</dd>
-                </div>
-              ))}
-            </dl>
+            <>
+              <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
+                {[
+                  { label: `de ${stats.allTime.days} ${stats.allTime.days === 1 ? "día limpio" : "días limpios"}`, value: stats.allTime.clean },
+                  { label: "mejor racha", value: best },
+                  { label: "de días limpios", value: `${Math.round(rate * 100)}%` },
+                ].map((stat) => (
+                  <div className="flex flex-col-reverse rounded-2xl bg-white/5 px-2 py-3" key={stat.label}>
+                    <dt className="mt-0.5 text-xs leading-tight text-muted-foreground">{stat.label}</dt>
+                    <dd className="font-display text-2xl">{stat.value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <Link
+                className="mt-2 flex min-h-11 items-center justify-between gap-3 rounded-2xl px-2 text-sm text-muted-foreground transition hover:bg-white/5 hover:text-foreground"
+                href="/historial?vista=tendencia"
+              >
+                <span>
+                  Semana <span className="text-foreground">{stats.week.clean}/{stats.week.days}</span> · Mes{" "}
+                  <span className="text-foreground">
+                    {stats.month.clean}/{stats.month.days}
+                  </span>
+                </span>
+                <span className="flex items-center gap-0.5 text-primary">
+                  Ver tendencia <ChevronRight aria-hidden size={16} />
+                </span>
+              </Link>
+            </>
           ) : null}
         </div>
       </section>

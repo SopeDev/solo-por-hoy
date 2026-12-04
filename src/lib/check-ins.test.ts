@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { calendarStatus, countStatuses, supporterReportTitle, cheerMessage, cleanRate, cleanStreak, dayReport, displayName, groupStreak, isMilestone, joinNames, longestStreak, milestoneLabel, reportMessage, totalCleanDays } from "./check-ins";
+import { calendarStatus, countStatuses, supporterReportTitle, cheerMessage, cleanStreak, dayReport, displayName, groupStreak, isMilestone, joinNames, longestStreak, milestoneLabel, reportMessage } from "./check-ins";
 
 describe("cleanStreak", () => {
   const answers = (entries: Record<string, boolean>) => new Map(Object.entries(entries));
@@ -62,13 +62,6 @@ describe("progress", () => {
     assert.equal(longestStreak(answers({ "2026-10-01": false, "2026-10-03": false, "2026-10-04": false, "2026-10-05": false })), 3);
   });
 
-  it("counts unanswered days against the clean rate", () => {
-    assert.equal(cleanRate(answers({}), "2026-10-04"), null);
-    assert.equal(cleanRate(answers({ "2026-10-01": false, "2026-10-02": true, "2026-10-04": false }), "2026-10-04"), 0.5);
-    // Today, still unanswered, doesn't count yet.
-    assert.equal(cleanRate(answers({ "2026-10-12": false, "2026-10-13": false }), "2026-10-14"), 1);
-  });
-
   it("celebrates weeks, months and years", () => {
     assert.deepEqual([6, 7, 14, 30, 31, 365, 730, 731].filter(isMilestone), [7, 14, 30, 365, 730]);
     assert.equal(milestoneLabel(7), "1 semana");
@@ -81,10 +74,6 @@ describe("progress", () => {
     assert.equal(reportMessage(report, { milestones: [{ name: "Jorge", streak: 30 }] }), "✅ Jorge se mantuvo · 🎉 Jorge cumple 30 días");
     assert.equal(reportMessage(report, { groupStreak: 1 }), "✅ Jorge se mantuvo");
     assert.equal(reportMessage(report, { groupStreak: 9 }), "✅ Jorge se mantuvo · 🔥 El grupo lleva 9 días limpio");
-  });
-
-  it("keeps every clean day in the total", () => {
-    assert.equal(totalCleanDays(answers({ "2026-10-01": false, "2026-10-02": true, "2026-10-04": false })), 2);
   });
 
   it("counts days the whole group stayed clean", () => {

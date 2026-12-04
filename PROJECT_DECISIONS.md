@@ -1,6 +1,6 @@
 # Project Decisions
 
-Last updated: 2026-10-14
+Last updated: 2026-12-04
 
 ## Product scope
 
@@ -33,7 +33,7 @@ Last updated: 2026-10-14
 - Total clean days count every clean day ever and never reset, so a relapse ends the streak without erasing the history.
 - Group streak: consecutive closed days (ending yesterday) on which everyone in the group answered "Sí, me mantuve"; a relapse or a missing answer from anyone ends it, and people count from the day they joined. It ends at yesterday so it never reveals today's answers. Shown on home and in the morning report (from 2 days). No rankings between members.
 - The sunrise on home shows the personal streak beside a sun that rises with it: a sliver on day 0, almost all out by day 7, then a slower climb to near the top by day 90.
-- The clean-day rate counts today only once it's answered, so it doesn't drop every morning.
+- The clean-day rate counts today only once it's answered, so it doesn't drop every morning. It counts from the person's first answer or the day they started, whichever is earlier, the same days the history counts, so home and history always agree; home shows it as "X de Y días limpios" too.
 
 ## Privacy
 
@@ -53,7 +53,7 @@ Last updated: 2026-10-14
 ## Screens
 
 - Home: a missed-yesterday card when it applies, today's question with the person's porqué, streak / best streak / clean-day rate, SOS, yesterday's results with notes and encouragement, the week grid with reminders for who hasn't answered, and the device card only until the app is installed and reminders are on.
-- History (`/historial`, "Ver historial completo" in the week card): any participant's whole history, by month (a calendar with that month's counts) or by week (a list, newest first). Others' answers for today stay hidden, like everywhere else.
+- History (`/historial`, "Ver historial completo" in the week card): any participant's whole history, by month (a calendar with that month's counts and clean share), by week (a list, newest first), or as a trend (this week, this month and all time beside the week and month before, and a chart of each week's or month's clean share over the last 12 with the running all-time share as a line). Charts are hand-drawn SVG, no chart library. Others' answers for today stay hidden, like everywhere else.
 - Settings (`/ajustes`, gear in the header): profile, group (members, admin actions, invite link, leave), this device, sign out.
 
 ## Brand
