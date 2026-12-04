@@ -35,23 +35,6 @@ export function longestStreak(answers: ReadonlyMap<DayKey, boolean>) {
   return longest;
 }
 
-/**
- * Share of days answered "Sí, me mantuve" from the first answer through today, unanswered days included. Today only
- * counts once it's answered, so the rate doesn't drop every morning before there's been a chance to answer.
- */
-export function cleanRate(answers: ReadonlyMap<DayKey, boolean>, today: DayKey) {
-  const last = answers.has(today) ? today : addDays(today, -1);
-  const days = [...answers.keys()].filter((day) => day <= last).sort();
-  if (days.length === 0) return null;
-  let total = 0;
-  let clean = 0;
-  for (let day = days[0]; day <= last; day = addDays(day, 1)) {
-    total += 1;
-    if (answers.get(day) === false) clean += 1;
-  }
-  return clean / total;
-}
-
 /** How a calendar day shows for someone: their answer, or why there is none to show. */
 export type CalendarStatus = DayStatus | "hidden" | "before" | "future";
 
@@ -74,13 +57,6 @@ export function countStatuses(statuses: CalendarStatus[]) {
   const counts = { clean: 0, relapsed: 0, silent: 0 };
   for (const status of statuses) if (status === "clean" || status === "relapsed" || status === "silent") counts[status] += 1;
   return counts;
-}
-
-/** Every clean day ever. Unlike the streak, a relapse never takes these away. */
-export function totalCleanDays(answers: ReadonlyMap<DayKey, boolean>) {
-  let total = 0;
-  for (const relapsed of answers.values()) if (!relapsed) total += 1;
-  return total;
 }
 
 export type GroupStreakMember = { joinedDay: DayKey; answers: ReadonlyMap<DayKey, boolean> };

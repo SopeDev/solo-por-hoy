@@ -1,9 +1,11 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { cardClass } from "@/components/app-shell";
+import { RateChart } from "@/components/rate-chart";
 import { countStatuses, type CalendarStatus } from "@/lib/check-ins";
 import { cn } from "@/lib/cn";
 import { addDays, formatMonth, formatWeek, monthOf, monthWeeks, weekStart, type DayKey, type MonthKey } from "@/lib/days";
+import { rateOf, type Grouping, type Period, type summary } from "@/lib/stats";
 
 const WEEKDAYS = ["L", "M", "X", "J", "V", "S", "D"];
 
@@ -44,6 +46,7 @@ export function MonthView({
   const weeks = monthWeeks(month);
   const inMonth = weeks.flat().filter((day) => monthOf(day) === month);
   const counts = countStatuses(inMonth.map(status));
+  const inMonthDays = counts.clean + counts.relapsed + counts.silent;
   const arrowClass = "flex size-10 items-center justify-center rounded-full text-muted-foreground transition hover:bg-white/5 hover:text-foreground";
 
   return (
@@ -78,6 +81,11 @@ export function MonthView({
           </div>
         ))}
       </dl>
+      {inMonthDays > 0 ? (
+        <p className="mt-2 text-center text-sm text-muted-foreground">
+          {counts.clean} de {inMonthDays} {inMonthDays === 1 ? "día limpio" : "días limpios"} · {Math.round((counts.clean / inMonthDays) * 100)}%
+        </p>
+      ) : null}
 
       <table className="mt-4 w-full table-fixed text-center text-sm">
         <thead>
@@ -181,5 +189,91 @@ export function Legend() {
         <span className="size-2.5 rounded-full bg-foreground/40" /> Respondió hoy (se ve mañana)
       </span>
     </p>
+  );
+}
+
+/** This week, this month and all time, each with how the period before went. */
+export function TrendSummary({ stats }: { stats: ReturnType<typeof summary> }) {
+  const rows = [
+    { label: "Esta semana", counts: stats.week, previous: stats.previousWeek, previousLabel: "la semana pasada" },
+    { label: "Este mes", counts: stats.month, previous: stats.previousMonth, previousLabel: "el mes pasado" },
+    { label: "Desde el inicio", counts: stats.allTime },
+  ];
+  return (
+    <section className={cardClass}>
+      <h3 className="font-medium">Días limpios</h3>
+      <ul className="mt-3 grid gap-2">
+        {rows.map((row) => {
+          const rate = rateOf(row.counts);
+          const previous = row.previous ? rateOf(row.previous) : null;
+          const change = rate !== null && previous !== null ? Math.round(rate * 100) - Math.round(previous * 100) : null;
+          return (
+            <li className="flex items-center justify-between gap-3 rounded-2xl bg-white/5 px-4 py-3" key={row.label}>
+              <div className="min-w-0">
+                <p className="text-sm">{row.label}</p>
+                <p className="text-xs text-muted-foreground">
+                  {row.counts.days > 0 ? `${row.counts.clean} de ${row.counts.days} ${row.counts.days === 1 ? "día" : "días"}` : "Aún sin días"}
+                  {previous !== null && row.previous ? ` · ${Math.round(previous * 100)}% ${row.previousLabel}` : ""}
+                </p>
+              </div>
+              <div className="shrink-0 text-right">
+                <p className="font-display text-2xl leading-none">{rate !== null ? `${Math.round(rate * 100)}%` : "–"}</p>
+                {change !== null && change !== 0 ? (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {change > 0 ? "▲" : "▼"} {Math.abs(change)} pts
+                  </p>
+                ) : null}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/** The clean share over time, by week (the last 12) or by month (the last 12). */
+export function TrendChart({ periods, grouping, hrefFor }: { periods: Period[]; grouping: Grouping; hrefFor: (grouping: Grouping) => string }) {
+  const shown = periods.slice(-12);
+  return (
+    <section className={cn(cardClass, "mt-4")}>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="font-medium">% limpio en el tiempo</h3>
+        <nav aria-label="Agrupar" className="flex gap-1 rounded-full border border-border p-0.5 text-xs">
+          {(["semana", "mes"] as const).map((option) => (
+            <Link
+              aria-current={option === grouping ? "page" : undefined}
+              className={cn("rounded-full px-2.5 py-1 transition", option === grouping ? "bg-white/10 text-foreground" : "text-muted-foreground")}
+              href={hrefFor(option)}
+              key={option}
+              replace
+              scroll={false}
+            >
+              {option === "semana" ? "Semanas" : "Meses"}
+            </Link>
+          ))}
+        </nav>
+      </div>
+      <div className="mt-3">
+        {shown.length > 0 ? (
+          <RateChart
+            key={grouping}
+            periods={shown.map((period) => ({
+              start: period.start,
+              label: period.label,
+              short: period.short,
+              current: period.current,
+              clean: period.counts.clean,
+              days: period.counts.days,
+              cumulativeClean: period.cumulative.clean,
+              cumulativeDays: period.cumulative.days,
+            }))}
+            unit={grouping}
+          />
+        ) : (
+          <p className="text-sm text-muted-foreground">Aún no hay días para graficar.</p>
+        )}
+      </div>
+    </section>
   );
 }

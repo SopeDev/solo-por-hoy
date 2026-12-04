@@ -1,17 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppShell, cardClass } from "@/components/app-shell";
-import { Legend, MonthView, WeeksView } from "@/components/history-views";
+import { Legend, MonthView, TrendChart, TrendSummary, WeeksView } from "@/components/history-views";
 import { requireUserId } from "@/lib/auth-user";
 import { calendarStatus } from "@/lib/check-ins";
 import { cn } from "@/lib/cn";
 import { addMonths, checkInDay, isMonthKey, monthOf, type DayKey, type MonthKey } from "@/lib/days";
 import { getAppTimeZone } from "@/lib/env";
 import { getMembership, loadHistory } from "@/lib/queries";
+import { periods, summary, type Grouping } from "@/lib/stats";
 
 export const metadata: Metadata = { title: "Historial · Solo por hoy" };
 
-type View = "mes" | "semanas";
+type View = "mes" | "semanas" | "tendencia";
+
+const VIEWS: Record<View, string> = { mes: "Por mes", semanas: "Por semana", tendencia: "Tendencia" };
 
 /** Someone's whole history, by month (a calendar) or by week (a list). */
 export default async function HistoryPage({ searchParams }: PageProps<"/historial">) {
@@ -32,7 +35,8 @@ export default async function HistoryPage({ searchParams }: PageProps<"/historia
 
   const personId = typeof params.persona === "string" ? params.persona : undefined;
   const { people, person, answers, corrected } = await loadHistory(userId, membership.groupId, personId);
-  const view: View = params.vista === "semanas" ? "semanas" : "mes";
+  const view: View = params.vista === "semanas" || params.vista === "tendencia" ? params.vista : "mes";
+  const grouping: Grouping = params.agrupar === "mes" ? "mes" : "semana";
 
   if (!person) {
     return (
@@ -52,8 +56,8 @@ export default async function HistoryPage({ searchParams }: PageProps<"/historia
   const requested = isMonthKey(params.mes) ? params.mes : currentMonth;
   const month = requested < firstMonth ? firstMonth : requested > currentMonth ? currentMonth : requested;
   const status = (day: DayKey) => calendarStatus(day, { answers, startDay: person.startDay, isMe: person.isMe }, today);
-  const href = (changes: { persona?: string; vista?: View; mes?: MonthKey }) => {
-    const query = new URLSearchParams({ persona: changes.persona ?? person.id, vista: changes.vista ?? view, mes: changes.mes ?? month });
+  const href = (changes: { persona?: string; vista?: View; mes?: MonthKey; agrupar?: Grouping }) => {
+    const query = new URLSearchParams({ persona: changes.persona ?? person.id, vista: changes.vista ?? view, mes: changes.mes ?? month, agrupar: changes.agrupar ?? grouping });
     return `/historial?${query}`;
   };
 
@@ -79,15 +83,15 @@ export default async function HistoryPage({ searchParams }: PageProps<"/historia
         </nav>
       ) : null}
 
-      <nav aria-label="Vista" className="mb-4 grid grid-cols-2 gap-1 rounded-full border border-border p-1 text-sm">
-        {(["mes", "semanas"] as const).map((option) => (
+      <nav aria-label="Vista" className="mb-4 grid grid-cols-3 gap-1 rounded-full border border-border p-1 text-sm">
+        {(Object.keys(VIEWS) as View[]).map((option) => (
           <Link
             aria-current={option === view ? "page" : undefined}
             className={cn("rounded-full py-1.5 text-center transition", option === view ? "bg-surface text-foreground" : "text-muted-foreground")}
             href={href({ vista: option })}
             key={option}
           >
-            {option === "mes" ? "Por mes" : "Por semana"}
+            {VIEWS[option]}
           </Link>
         ))}
       </nav>
@@ -101,11 +105,16 @@ export default async function HistoryPage({ searchParams }: PageProps<"/historia
           status={status}
           today={today}
         />
-      ) : (
+      ) : view === "semanas" ? (
         <WeeksView firstDay={firstDay} status={status} today={today} />
+      ) : (
+        <>
+          <TrendSummary stats={summary(firstDay, today, status)} />
+          <TrendChart grouping={grouping} hrefFor={(option) => href({ agrupar: option })} periods={periods(grouping, firstDay, today, status)} />
+        </>
       )}
 
-      <Legend />
+      {view === "tendencia" ? null : <Legend />}
     </AppShell>
   );
 }
